@@ -1,0 +1,44 @@
+## Steps to build from scratch
+
+```
+mkdir -p ~/nobackup/build/open-source/glib/build
+ln -s ~/nobackup/build/open-source/glib/build .
+meson setup build . --prefix=/opt/glib-2.80
+cd build
+ninja
+sudo ninja install
+```
+
+## Steps to use this by default
+
+Add the following to ~/.profile, which will be executed for all login sessions
+(including X sessions):
+
+```
+# Hack to make trash work (somewhat) with btrfs subvolumes.
+if [ "$(dpkg-query --showformat='${Version}' --show libglib2.0-bin)" = "2.80.0-6ubuntu3.4" ]; then
+  export PATH=/opt/glib-2.80/bin:$PATH
+  export LD_LIBRARY_PATH=/opt/glib-2.80/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+  export PKG_CONFIG_PATH=/opt/glib-2.80/lib/x86_64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH
+  export GIO_EXTRA_MODULES=/usr/lib/x86_64-linux-gnu/gio/modules
+else
+  # In this case we may need to re-patch and rebuild a different version of glib.
+  echo "WARNING: Installed version of glib has changed; skipping the trash workaround."
+fi
+```
+
+## Steps to test that things work properly
+
+```
+which gio  # should point somewhere in /opt
+ldd $(which gio)  # should use libraries from /opt
+cd ~ && touch example-1 && gio trash example-1
+cd ~/subvol && touch example-2 && gio trash example-2
+gio trash --list  # should show example-1 only
+```
+
+Also try trashing files in ~ and ~/subvol from Nemo and Xviewer.
+
+Note: Before I had the GIO_EXTRA_MODULES setting right, `gio trash foo` worked
+but `gio trash --list` didn't work. I also saw no trash dir in Nemo, and the
+trash action was unavailable.
