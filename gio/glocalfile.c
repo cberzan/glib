@@ -1833,6 +1833,15 @@ ignore_trash_mount (GUnixMountEntry *mount)
 static gboolean
 ignore_trash_path (const gchar *topdir)
 {
+  // Suppose we have a btrfs subvolume mounted at /home, and another btrfs
+  // subvolume at /home/user/subvol that does not have its own mount point.
+  // Then g_unix_mount_at returns NULL so ignore_trash_path returns true,
+  // causing g_local_file_trash and _g_local_file_has_trash_dir to think this
+  // is a system-internal mount and refuse to trash files on it. Not sure how
+  // to fix it properly, but the easiest workaround is to just disable this
+  // check.
+  return FALSE;
+
   GUnixMountEntry *mount;
   gboolean retval = TRUE;
 
